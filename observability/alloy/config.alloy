@@ -1,0 +1,66 @@
+// Discover Docker containers.
+discovery.docker "linux" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+// Keep only our three application services.
+discovery.relabel "microservices" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "(user-service|order-service|payment-service)"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+// Collect Docker container logs.
+loki.source.docker "microservices" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.linux.targets
+  relabel_rules = discovery.relabel.microservices.rules
+  labels        = {
+    job = "microservices",
+  }
+  forward_to = [loki.process.microservices.receiver]
+}
+
+// Parse JSON application logs.
+loki.process "microservices" {
+  stage.json {
+    expressions = {
+      timestamp = "timestamp",
+      level     = "level",
+      trace_id  = "trace_id",
+      span_id   = "span_id",
+      requestId = "requestId",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "level",
+    }
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// Send processed logs to Loki.
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+

@@ -1,5 +1,7 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
+import { trace, isSpanContextValid, context } from "@opentelemetry/api";
+import { metricsHandler, metricsMiddleware } from "./metrics.js";
 
 const app = express();
 
@@ -19,6 +21,10 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "100kb" }));
 
 app.use((req, res, next) => {
+  const activeSpanContext = trace
+  .getSpan(context.active())
+  ?.spanContext();
+
   res.on("finish", () => {
     console.log(JSON.stringify({
       timestamp: new Date().toISOString(),
@@ -26,6 +32,12 @@ app.use((req, res, next) => {
       service: SERVICE_NAME,
       message: "HTTP request completed",
       requestId: req.requestId,
+      trace_id: activeSpanContext && isSpanContextValid(activeSpanContext)
+        ? activeSpanContext.traceId
+        : undefined,
+      span_id: activeSpanContext && isSpanContextValid(activeSpanContext)
+        ? activeSpanContext.spanId
+        : undefined,
       method: req.method,
       path: req.path,
       statusCode: res.statusCode,
@@ -35,6 +47,13 @@ app.use((req, res, next) => {
 
   next();
 });
+
+// Prometheus metrics endpoint. Keep it before the metrics middleware
+// so Prometheus scrapes do not count as application requests.
+app.get("/metrics", metricsHandler);
+
+// Collect metrics for application HTTP requests.
+app.use(metricsMiddleware);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

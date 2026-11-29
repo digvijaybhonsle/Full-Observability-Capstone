@@ -11,6 +11,7 @@
     "@opentelemetry/auto-instrumentations-node": "^0.83.1",
     "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
     "@opentelemetry/sdk-node": "^0.301.2",
-    "express": "4.21.2"
+    "express": "4.21.2",
+    "prom-client": "^15.1.3"
   }
 }

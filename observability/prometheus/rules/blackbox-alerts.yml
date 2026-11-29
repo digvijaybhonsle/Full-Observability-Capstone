@@ -1,0 +1,11 @@
+groups:
+  - name: blackbox-alerts
+    rules:
+      - alert: ServiceEndpointDown
+        expr: probe_success == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service endpoint is down"
+          description: "Blackbox probe failed for {{ $labels.instance }}"

@@ -11,6 +11,7 @@ alerting:
 rule_files:
   - /etc/prometheus/rules/slo-rules.yml
   - /etc/prometheus/rules/slo-alerts.yml
+  - /etc/prometheus/rules/blackbox-alerts.yml
 
 scrape_configs:
   - job_name: user-service
@@ -30,6 +31,23 @@ scrape_configs:
     static_configs:
       - targets:
           - payment-service:3003
+
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://user-service:3001/health
+          - http://order-service:3002/health
+          - http://payment-service:3003/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
 
 remote_write:
   - url: http://mimir:9009/api/v1/push

@@ -1,0 +1,153 @@
+groups:
+  - name: slo-burn-rate-alerts
+    interval: 30s
+    rules:
+      # Availability: critical, 1h + 5m.
+      - alert: AvailabilitySLOBurnRateCritical
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status_code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total[1h]))
+          ) > 0.0144
+          and
+          (
+            sum by (service) (rate(http_requests_total{status_code=~"5.."}[5m]))
+            /
+            sum by (service) (rate(http_requests_total[5m]))
+          ) > 0.0144
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical availability error budget burn"
+          description: "{{ $labels.service }} is burning its availability error budget rapidly."
+
+      # Availability: warning, 6h + 30m.
+      - alert: AvailabilitySLOBurnRateWarning
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status_code=~"5.."}[6h]))
+            /
+            sum by (service) (rate(http_requests_total[6h]))
+          ) > 0.006
+          and
+          (
+            sum by (service) (rate(http_requests_total{status_code=~"5.."}[30m]))
+            /
+            sum by (service) (rate(http_requests_total[30m]))
+          ) > 0.006
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High availability error budget burn"
+          description: "{{ $labels.service }} is consuming its availability error budget quickly."
+
+      # Latency: critical, 1h + 5m.
+      - alert: LatencySLOBurnRateCritical
+        expr: |
+          (
+            1 -
+            (
+              sum by (service) (rate(http_request_duration_seconds_bucket{le="0.5"}[1h]))
+              /
+              sum by (service) (rate(http_request_duration_seconds_count[1h]))
+            )
+          ) > 0.72
+          and
+          (
+            1 -
+            (
+              sum by (service) (rate(http_request_duration_seconds_bucket{le="0.5"}[5m]))
+              /
+              sum by (service) (rate(http_request_duration_seconds_count[5m]))
+            )
+          ) > 0.72
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical latency error budget burn"
+          description: "{{ $labels.service }} is exceeding its latency error budget rapidly."
+
+      # Latency: warning, 6h + 30m.
+      - alert: LatencySLOBurnRateWarning
+        expr: |
+          (
+            1 -
+            (
+              sum by (service) (rate(http_request_duration_seconds_bucket{le="0.5"}[6h]))
+              /
+              sum by (service) (rate(http_request_duration_seconds_count[6h]))
+            )
+          ) > 0.30
+          and
+          (
+            1 -
+            (
+              sum by (service) (rate(http_request_duration_seconds_bucket{le="0.5"}[30m]))
+              /
+              sum by (service) (rate(http_request_duration_seconds_count[30m]))
+            )
+          ) > 0.30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency error budget burn"
+          description: "{{ $labels.service }} is consuming its latency error budget quickly."
+
+      # Payment success: critical, 1h + 5m.
+      - alert: PaymentSuccessSLOBurnRateCritical
+        expr: |
+          (
+            1 -
+            (
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments",status_code="201"}[1h]))
+              /
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments"}[1h]))
+            )
+          ) > 0.072
+          and
+          (
+            1 -
+            (
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments",status_code="201"}[5m]))
+              /
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments"}[5m]))
+            )
+          ) > 0.072
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical payment success error budget burn"
+          description: "Payment success is consuming its error budget rapidly."
+
+      # Payment success: warning, 6h + 30m.
+      - alert: PaymentSuccessSLOBurnRateWarning
+        expr: |
+          (
+            1 -
+            (
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments",status_code="201"}[6h]))
+              /
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments"}[6h]))
+            )
+          ) > 0.03
+          and
+          (
+            1 -
+            (
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments",status_code="201"}[30m]))
+              /
+              sum by (service) (rate(http_requests_total{service="payment-service",method="POST",route="/payments"}[30m]))
+            )
+          ) > 0.03
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High payment failure budget burn"
+          description: "Payment success is consuming its error budget quickly."

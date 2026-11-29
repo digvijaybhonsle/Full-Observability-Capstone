@@ -141,6 +141,7 @@ services:
       - "--web.enable-lifecycle"
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     depends_on:
       - user-service
@@ -231,6 +232,29 @@ services:
     networks:
       - fos-network
 
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    ports:
+      - "4109:9093"
+    restart: unless-stopped
+    networks:
+      - fos-network
+
+  alert-receiver:
+    image: python:3.12-alpine
+    command: python /app/receiver.py
+    volumes:
+      - ./observability/alertmanager/receiver.py:/app/receiver.py:ro
+    restart: unless-stopped
+    networks:
+      - fos-network
+
 networks:
   fos-network:
     name: fos-capstone-network
@@ -244,3 +268,4 @@ volumes:
   grafana-data:
   loki-data:
   alloy-data:
+  alertmanager-data:

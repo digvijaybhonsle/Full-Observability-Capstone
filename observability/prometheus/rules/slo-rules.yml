@@ -1,0 +1,66 @@
+groups:
+  - name: slo-recording-rules
+    interval: 30s
+    rules:
+      # Availability: successful service responses / all requests.
+      - record: slo:availability:ratio_30d
+        expr: |
+          sum by (service) (
+            increase(http_requests_total{status_code!~"5.."}[30d])
+          )
+          /
+          sum by (service) (
+            increase(http_requests_total[30d])
+          )
+
+      # Latency: requests completed within 500ms / all requests.
+      - record: slo:latency_under_500ms:ratio_30d
+        expr: |
+          sum by (service) (
+            increase(http_request_duration_seconds_bucket{le="0.5"}[30d])
+          )
+          /
+          sum by (service) (
+            increase(http_request_duration_seconds_count[30d])
+          )
+
+      # Payment success: successful payments / payment attempts.
+      - record: slo:payment_success:ratio_30d
+        expr: |
+          sum(
+            increase(http_requests_total{
+              service="payment-service",
+              method="POST",
+              route="/payments",
+              status_code="201"
+            }[30d])
+          )
+          /
+          sum(
+            increase(http_requests_total{
+              service="payment-service",
+              method="POST",
+              route="/payments"
+            }[30d])
+          )
+
+      # Availability error budget remaining.
+      - record: slo:availability:error_budget_remaining:ratio_30d
+        expr: |
+          1 - (
+            (1 - slo:availability:ratio_30d) / 0.001
+          )
+
+      # Latency error budget remaining.
+      - record: slo:latency:error_budget_remaining:ratio_30d
+        expr: |
+          1 - (
+            (1 - slo:latency_under_500ms:ratio_30d) / 0.05
+          )
+
+      # Payment success error budget remaining.
+      - record: slo:payment_success:error_budget_remaining:ratio_30d
+        expr: |
+          1 - (
+            (1 - slo:payment_success:ratio_30d) / 0.005
+          )

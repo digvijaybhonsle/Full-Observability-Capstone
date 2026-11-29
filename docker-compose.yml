@@ -11,6 +11,8 @@ services:
       NODE_ENV: production
       SERVICE_NAME: user-service
       PORT: 3001
+      OTEL_SERVICE_NAME: user-service
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
 
     ports:
       - "4101:3001"
@@ -46,6 +48,8 @@ services:
       NODE_ENV: production
       SERVICE_NAME: payment-service
       PORT: 3003
+      OTEL_SERVICE_NAME: payment-service
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
 
     ports:
       - "4103:3003"
@@ -81,6 +85,8 @@ services:
       NODE_ENV: production
       SERVICE_NAME: order-service
       PORT: 3002
+      OTEL_SERVICE_NAME: order-service
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
 
       USER_SERVICE_URL: http://user-service:3001
       PAYMENT_SERVICE_URL: http://payment-service:3003
@@ -116,7 +122,34 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  tempo:
+    image: grafana/tempo:2.7.2
+    command:
+      - "-config.file=/etc/tempo.yaml"
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    restart: unless-stopped
+    networks:
+      - fos-network
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command:
+      - "--config=/etc/otelcol-contrib/config.yaml"
+    volumes:
+      - ./observability/otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      - tempo
+    restart: unless-stopped
+    networks:
+      - fos-network
+
 networks:
   fos-network:
     name: fos-capstone-network
     driver: bridge
+
+
+volumes:
+  tempo-data:

@@ -22,7 +22,7 @@ groups:
         annotations:
           summary: "Critical availability error budget burn"
           description: "{{ $labels.service }} is burning its availability error budget rapidly."
-
+          runbook_url: "https://github.com/digvijaybhonsle/Full-Observability-Capstone/blob/main/observability/runbooks/slo-alerts.md"
       # Availability: warning, 6h + 30m.
       - alert: AvailabilitySLOBurnRateWarning
         expr: |
@@ -43,6 +43,7 @@ groups:
         annotations:
           summary: "High availability error budget burn"
           description: "{{ $labels.service }} is consuming its availability error budget quickly."
+          runbook_url: "https://github.com/digvijaybhonsle/Full-Observability-Capstone/blob/main/observability/runbooks/slo-alerts.md"
 
       # Latency: critical, 1h + 5m.
       - alert: LatencySLOBurnRateCritical
@@ -70,6 +71,7 @@ groups:
         annotations:
           summary: "Critical latency error budget burn"
           description: "{{ $labels.service }} is exceeding its latency error budget rapidly."
+          runbook_url: "https://github.com/digvijaybhonsle/Full-Observability-Capstone/blob/main/observability/runbooks/slo-alerts.md"
 
       # Latency: warning, 6h + 30m.
       - alert: LatencySLOBurnRateWarning
@@ -97,6 +99,7 @@ groups:
         annotations:
           summary: "High latency error budget burn"
           description: "{{ $labels.service }} is consuming its latency error budget quickly."
+          runbook_url: "https://github.com/digvijaybhonsle/Full-Observability-Capstone/blob/main/observability/runbooks/slo-alerts.md"
 
       # Payment success: critical, 1h + 5m.
       - alert: PaymentSuccessSLOBurnRateCritical
@@ -124,6 +127,7 @@ groups:
         annotations:
           summary: "Critical payment success error budget burn"
           description: "Payment success is consuming its error budget rapidly."
+          runbook_url: "https://github.com/digvijaybhonsle/Full-Observability-Capstone/blob/main/observability/runbooks/slo-alerts.md"
 
       # Payment success: warning, 6h + 30m.
       - alert: PaymentSuccessSLOBurnRateWarning
@@ -151,3 +155,4 @@ groups:
         annotations:
           summary: "High payment failure budget burn"
           description: "Payment success is consuming its error budget quickly."
+          runbook_url: "https://github.com/digvijaybhonsle/Full-Observability-Capstone/blob/main/observability/runbooks/slo-alerts.md"

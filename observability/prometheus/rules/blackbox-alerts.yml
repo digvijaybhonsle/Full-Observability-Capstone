@@ -9,3 +9,4 @@ groups:
         annotations:
           summary: "Service endpoint is down"
           description: "Blackbox probe failed for {{ $labels.instance }}"
+          runbook_url: "https://github.com/digvijaybhonsle/Full-Observability-Capstone/blob/main/observability/runbooks/blackbox-monitoring.md"

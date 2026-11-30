@@ -1,0 +1,104 @@
+
+digraph FullObservabilityStack {
+    graph [
+        label="FULL OBSERVABILITY STACK CAPSTONE",
+        labelloc="t",
+        fontsize=22,
+        fontname="Arial",
+        rankdir=TB,
+        splines=ortho,
+        nodesep=0.55,
+        ranksep=0.8,
+        pad=0.3,
+        bgcolor="white"
+    ];
+
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Arial",
+        fontsize=10,
+        margin="0.18,0.12",
+        color="#475569",
+        fillcolor="#F8FAFC"
+    ];
+
+    edge [
+        fontname="Arial",
+        fontsize=8,
+        color="#475569",
+        arrowsize=0.7
+    ];
+
+    subgraph cluster_apps {
+        label="Application Layer";
+        style="rounded";
+        color="#64748B";
+
+        user [label="User Service\nExpress | :4101", fillcolor="#DBEAFE"];
+        order [label="Order Service\nExpress | :4102", fillcolor="#DBEAFE"];
+        payment [label="Payment Service\nExpress | :4103", fillcolor="#DBEAFE"];
+
+        user -> order [label="User lookup"];
+        order -> payment [label="Payment request"];
+    }
+
+    subgraph cluster_telemetry {
+        label="Telemetry Collection";
+        style="rounded";
+        color="#0D9488";
+
+        otel [label="OpenTelemetry Collector\nOTLP :4317 / :4318", fillcolor="#CCFBF1"];
+        alloy [label="Grafana Alloy\nDocker log collection\nHost :4108", fillcolor="#CCFBF1"];
+        blackbox [label="Blackbox Exporter\nHost :4110", fillcolor="#CCFBF1"];
+    }
+
+    subgraph cluster_storage {
+        label="Observability Backends";
+        style="rounded";
+        color="#7C3AED";
+
+        prometheus [label="Prometheus\nHost :4104", fillcolor="#EDE9FE"];
+        mimir [label="Grafana Mimir\nHost :4105", fillcolor="#EDE9FE"];
+        tempo [label="Grafana Tempo\nHost :4111", fillcolor="#EDE9FE"];
+        loki [label="Grafana Loki\nHost :4107", fillcolor="#EDE9FE"];
+    }
+
+    subgraph cluster_alerting {
+        label="Alerting";
+        style="rounded";
+        color="#DC2626";
+
+        alertmanager [label="Alertmanager\nHost :4109", fillcolor="#FEE2E2"];
+        receiver [label="Python Webhook Receiver\nInternal :8080", fillcolor="#FEE2E2"];
+    }
+
+    grafana [label="Grafana\nDashboards & Correlation\nHost :4106", fillcolor="#FEF3C7", penwidth=2];
+
+    user -> otel [label="Traces / OTLP", style=dashed];
+    order -> otel [label="Traces / OTLP", style=dashed];
+    payment -> otel [label="Traces / OTLP", style=dashed];
+
+    user -> alloy [label="Container logs", style=dotted];
+    order -> alloy [label="Container logs", style=dotted];
+    payment -> alloy [label="Container logs", style=dotted];
+
+    otel -> tempo [label="Traces"];
+    user -> prometheus [label="Metrics /metrics", style=dashed];
+    order -> prometheus [label="Metrics /metrics", style=dashed];
+    payment -> prometheus [label="Metrics /metrics", style=dashed];
+
+    prometheus -> mimir [label="Remote write"];
+    alloy -> loki [label="Log push"];
+    blackbox -> prometheus [label="Probe metrics"];
+
+    prometheus -> blackbox [label="HTTP probes", style=dashed];
+
+    prometheus -> alertmanager [label="Firing / resolved alerts"];
+    alertmanager -> receiver [label="Webhook notifications"];
+
+    prometheus -> grafana [label="Metrics"];
+    mimir -> grafana [label="Long-term metrics"];
+    tempo -> grafana [label="Traces"];
+    loki -> grafana [label="Logs"];
+}

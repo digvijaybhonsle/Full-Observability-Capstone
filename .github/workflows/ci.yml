@@ -1,0 +1,87 @@
+
+name: Full Observability Stack CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  smoke-tests:
+    name: Compose Validation and Smoke Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Build microservices
+        run: |
+          docker compose build \
+            user-service \
+            order-service \
+            payment-service
+
+      - name: Start microservices
+        run: |
+          docker compose up -d \
+            user-service \
+            order-service \
+            payment-service
+
+      - name: Wait for services to become healthy
+        run: |
+          for service in user-service order-service payment-service; do
+            echo "Waiting for $service..."
+
+            container_id=$(docker compose ps -q "$service")
+
+            if [ -z "$container_id" ]; then
+              echo "ERROR: $service container was not created"
+              docker compose ps
+              exit 1
+            fi
+
+            for attempt in $(seq 1 30); do
+              status=$(docker inspect \
+                --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' \
+                "$container_id" 2>/dev/null || echo "unknown")
+
+              if [ "$status" = "healthy" ]; then
+                echo "$service is healthy"
+                break
+              fi
+
+              if [ "$status" = "unhealthy" ] || [ "$attempt" -eq 30 ]; then
+                echo "ERROR: $service failed health check: $status"
+                docker compose logs "$service"
+                exit 1
+              fi
+
+              sleep 5
+            done
+          done
+
+      - name: Run smoke tests
+        run: node tests/smoke-test.mjs
+
+      - name: Show service logs on failure
+        if: failure()
+        run: |
+          docker compose logs \
+            user-service order-service payment-service
+
+      - name: Stop services
+        if: always()
+        run: docker compose down

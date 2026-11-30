@@ -129,6 +129,8 @@ services:
     volumes:
       - ./observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
       - tempo-data:/var/tempo
+    ports:
+      - "4111:3200"
     restart: unless-stopped
     networks:
       - fos-network
@@ -207,6 +209,8 @@ services:
       - ./observability/otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
     depends_on:
       - tempo
+    ports:
+      - "4317:4317"
     restart: unless-stopped
     networks:
       - fos-network
